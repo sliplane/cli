@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -45,14 +46,18 @@ func (o *options) s3Command() *cobra.Command {
 	return command
 }
 
+var bucketRegions = []string{"ger", "us-east", "nld", "gbr", "fra", "dnk"}
+
+const bucketRegionHelp = "ger (Frankfurt), us-east (New York), nld (Amsterdam), gbr (London), fra (Paris), dnk (Copenhagen)"
+
 func (o *options) s3CreateCommand() *cobra.Command {
 	var input api.CreateBucketInput
 	command := &cobra.Command{Use: "create <bucket-name>", Short: "Create an S3 bucket (requires a read-write token)", Args: validateArguments, Example: "  sliplane s3 create my-bucket", RunE: func(command *cobra.Command, args []string) error {
 		if strings.TrimSpace(args[0]) == "" {
 			return errors.New("bucket name must not be empty")
 		}
-		if input.Region != "ger" && input.Region != "us-east" {
-			return errors.New("--region must be ger (Frankfurt) or us-east (New York)")
+		if !slices.Contains(bucketRegions, input.Region) {
+			return errors.New("--region must be one of: " + bucketRegionHelp)
 		}
 		if input.ObjectLocking {
 			if command.Flags().Changed("versioning") && !input.Versioning {
@@ -72,7 +77,7 @@ func (o *options) s3CreateCommand() *cobra.Command {
 		return o.print(command, bucket, [][]string{{"Name", bucket.Name}, {"Status", bucket.Status}, {"Region", bucket.Region}, {"Endpoint", bucket.Endpoint}, {"Versioning", strconv.FormatBool(bucket.Versioning)}, {"Object locking", strconv.FormatBool(bucket.ObjectLocking)}})
 	}}
 	// Creation uses the bucket's location, independently of the inherited S3 signing region.
-	command.Flags().StringVar(&input.Region, "region", "ger", "Bucket region: ger (Frankfurt) or us-east (New York)")
+	command.Flags().StringVar(&input.Region, "region", "ger", "Bucket region: "+bucketRegionHelp)
 	command.Flags().BoolVar(&input.Versioning, "versioning", false, "Keep every version of each object")
 	command.Flags().BoolVar(&input.ObjectLocking, "object-lock", false, "Enable Object Lock retention support (also enables versioning)")
 	return command
