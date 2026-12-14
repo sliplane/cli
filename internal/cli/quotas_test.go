@@ -74,9 +74,9 @@ func TestQuotaErrorsSuggestRequestCommand(t *testing.T) {
 	}{
 		{"server type", "quota_request_required", "server not created: quota reached; request more with:\n  sliplane quota request create server dedicated-large --region ger --quantity 1 --reason \"<why you need it>\"",
 			[]string{"server", "create", "api", "--instance-type", "dedicated-large"}},
-		{"disk of new server", "quota_exceeded", "sliplane quota request create disk --region ger --quantity 1010 --reason",
+		{"disk of new server", "quota_exceeded", "sliplane quota request create disk --region ger --quantity 1050 --reason",
 			[]string{"server", "create", "api", "--location", "fsn"}},
-		{"disk resize", "quota_exceeded", "disk not resized: quota reached; request more with:\n  sliplane quota request create disk --region ger --quantity 1410",
+		{"disk resize", "quota_exceeded", "disk not resized: quota reached; request more with:\n  sliplane quota request create disk --region ger --quantity 1450",
 			[]string{"server", "resize-disk", "web", "500"}},
 		{"postgres update", "quota_exceeded", "database not updated: quota reached; request more with:\n  sliplane quota request create postgres medium --region fin --quantity 4",
 			[]string{"postgres", "update", "main", "--instance-type", "medium"}},
@@ -121,10 +121,10 @@ func TestQuotaRequestCreate(t *testing.T) {
 		{[]string{"disk", "base", "--quantity", "2", "--reason", "x"}, "disk quota requests do not take an instance type"},
 		{[]string{"gpu", "--quantity", "2", "--reason", "x"}, "resource must be server, postgres, or disk"},
 		{[]string{"disk", "--region", "fsn", "--quantity", "2", "--reason", "x"}, "--region must be one of ger, fin, us-east, us-west, sin, conf"},
-		{[]string{"disk", "--reason", "x"}, "disk quota requests need --quantity: the new total disk storage in GB"},
+		{[]string{"disk", "--quantity", "1010", "--reason", "x"}, "--quantity must be a multiple of 50 GB for disk"},
 		{[]string{"server", "base", "--quantity", "0", "--reason", "x"}, "--quantity must be at least 1"},
-		{[]string{"disk", "--quantity", "2"}, "--reason is required outside a terminal"},
-		{[]string{"disk", "--quantity", "2", "--reason", " "}, "reason must not be empty"},
+		{[]string{"disk", "--quantity", "2000"}, "--reason is required outside a terminal"},
+		{[]string{"disk", "--quantity", "2000", "--reason", " "}, "reason must not be empty"},
 	} {
 		_, _, err := runCommand(t, url, append([]string{"quota", "request", "create"}, tc.args...)...)
 		if err == nil || err.Error() != tc.want {
@@ -142,6 +142,8 @@ func TestQuotaRequestCreate(t *testing.T) {
 		{[]string{"server", "dedicated-large"}, 1},
 		{[]string{"postgres", "medium", "--region", "fin"}, 4},
 		{[]string{"server", "base"}, 11},
+		{[]string{"disk"}, 1050},
+		{[]string{"disk", "--region", "sin"}, 50},
 	} {
 		fake.requests = nil
 		if _, _, err := runCommand(t, url, append(append([]string{"quota", "request", "create"}, tc.args...), "--reason", "x")...); err != nil {

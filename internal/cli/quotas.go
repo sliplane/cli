@@ -15,7 +15,10 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const maxQuotaReasonLength = 1000
+const (
+	maxQuotaReasonLength = 1000
+	diskQuotaStepGB      = 50
+)
 
 var quotaRegions = []string{"ger", "fin", "us-east", "us-west", "sin", "conf"}
 
@@ -95,11 +98,12 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 		Use: "create <resource> [instance-type]", Short: "Request a quota increase (requires a read-write token)", Args: validateArguments,
 		Long: "Request a higher quota for servers or PostgreSQL databases of one instance type, or for server disk storage, in one region.\n" +
 			"--quantity is the new quota: the total number of servers or databases, or the total disk storage in GB.\n" +
-			"For servers and databases it defaults to one more than the current quota; disk requests need it.\n" +
+			"It defaults to one more than the current quota, or the next 50 GB step for disk. Disk quotas are multiples of 50 GB.\n" +
 			"Sliplane reviews the request and emails you the result. In a terminal, a missing --reason is prompted.",
 		Example: "  sliplane quota request create server dedicated-large --reason \"Production workers\"\n" +
 			"  sliplane quota request create postgres medium --region fin --quantity 3 --reason \"One database per customer\"\n" +
-			"  sliplane quota request create disk --quantity 2000 --reason \"Larger volumes\"",
+			"  sliplane quota request create disk --quantity 2000 --reason \"Larger volumes\"\n" +
+			"  sliplane quota request create disk --region fin --reason \"Larger volumes\"",
 		RunE: func(command *cobra.Command, args []string) error {
 			input.Resource = args[0]
 			switch input.Resource {
@@ -121,8 +125,8 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 			if command.Flags().Changed("quantity") && input.Quantity < 1 {
 				return errors.New("--quantity must be at least 1")
 			}
-			if input.Resource == "disk" && !command.Flags().Changed("quantity") {
-				return errors.New("disk quota requests need --quantity: the new total disk storage in GB")
+			if input.Resource == "disk" && command.Flags().Changed("quantity") && input.Quantity%diskQuotaStepGB != 0 {
+				return fmt.Errorf("--quantity must be a multiple of %d GB for disk", diskQuotaStepGB)
 			}
 			if !command.Flags().Changed("reason") {
 				if !o.canPrompt(command) {
@@ -154,7 +158,7 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 		},
 	}
 	command.Flags().StringVar(&input.Region, "region", "ger", "Region: "+strings.Join(quotaRegions, ", "))
-	command.Flags().IntVar(&input.Quantity, "quantity", 0, "New quota: total servers or databases, or total disk storage in GB (default: current quota + 1; required for disk)")
+	command.Flags().IntVar(&input.Quantity, "quantity", 0, "New quota: total servers or databases, or total disk storage in GB (default: next step above the current quota)")
 	command.Flags().StringVar(&input.Reason, "reason", "", "Why you need it")
 	return command
 }
@@ -166,10 +170,18 @@ func nextQuota(ctx context.Context, client *api.Client, input api.CreateQuotaReq
 	}
 	for _, quota := range quotas {
 		if quota.Resource == input.Resource && quota.InstanceType == input.InstanceType && quota.Region == input.Region {
-			return max(quota.Quota, quota.Used) + 1, nil
+			return quotaAbove(quota.Resource, max(quota.Quota, quota.Used)), nil
 		}
 	}
-	return 1, nil
+	return quotaAbove(input.Resource, 0), nil
+}
+
+// quotaAbove is the smallest valid quota greater than amount.
+func quotaAbove(resource string, amount int) int {
+	if resource == "disk" {
+		return (amount/diskQuotaStepGB + 1) * diskQuotaStepGB
+	}
+	return amount + 1
 }
 
 // quotaTarget.additional is what the blocked command would add: instances, or disk storage in GB.
@@ -200,7 +212,7 @@ func (o *options) handleQuotaError(command *cobra.Command, client *api.Client, e
 	if !found {
 		return fmt.Errorf("%s: quota reached; run sliplane quota list and sliplane quota request create --help", blocked)
 	}
-	request := api.CreateQuotaRequestInput{Resource: target.resource, InstanceType: target.instanceType, Region: target.region, Quantity: quota.Used + target.additional}
+	request := api.CreateQuotaRequestInput{Resource: target.resource, InstanceType: target.instanceType, Region: target.region, Quantity: quotaAbove(target.resource, quota.Used+target.additional-1)}
 	if !o.canPrompt(command) {
 		return fmt.Errorf("%s: quota reached; request more with:\n  %s --reason \"<why you need it>\"", blocked, quotaRequestCommand(request))
 	}
@@ -273,8 +285,14 @@ func validateQuotaReason(reason string) error {
 
 func quotaRequestError(err error) error {
 	var apiError *api.Error
-	if errors.As(err, &apiError) && apiError.Code == "quota_request_already_exists" {
+	if !errors.As(err, &apiError) {
+		return err
+	}
+	switch {
+	case apiError.Code == "quota_request_already_exists":
 		return errors.New("a quota increase for this is already under review; you'll get an email once it's decided")
+	case apiError.Code == "invalid_request" && apiError.Message != "":
+		return errors.New(apiError.Message)
 	}
 	return err
 }
