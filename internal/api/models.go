@@ -84,6 +84,7 @@ type PostgresDatabase struct {
 	DatabaseName    string              `json:"databaseName"`
 	DatabaseUser    string              `json:"databaseUser"`
 	Region          string              `json:"region"`
+	InstanceType    string              `json:"instanceType,omitempty"`
 	Version         int                 `json:"version"`
 	DiskSizeGB      int                 `json:"diskSizeGb"`
 	Status          string              `json:"status"`

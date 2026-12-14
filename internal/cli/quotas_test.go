@@ -33,9 +33,11 @@ func (q *quotaAPI) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && r.URL.Path == "/servers":
 		fmt.Fprint(w, `[{"id":"srv_1","name":"web","location":"fsn","instanceType":"base","diskSizeGb":50}]`)
 	case r.Method == http.MethodGet && r.URL.Path == "/postgres":
-		fmt.Fprint(w, `[{"id":"pg_1","name":"main","region":"fin","diskSizeGb":10}]`)
+		fmt.Fprint(w, `[{"id":"pg_1","name":"main","region":"fin","instanceType":"medium","diskSizeGb":10}]`)
 	case r.Method == http.MethodGet && r.URL.Path == "/postgres/pg_1":
-		fmt.Fprint(w, `{"id":"pg_1","name":"main","region":"fin","diskSizeGb":10}`)
+		fmt.Fprint(w, `{"id":"pg_1","name":"main","region":"fin","instanceType":"medium","diskSizeGb":10}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/postgres/pg_1/restore":
+		fmt.Fprint(w, `{"min":"2026-12-01T00:00:00Z","max":"2026-12-14T00:00:00Z"}`)
 	case r.Method == http.MethodPost && r.URL.Path == "/quotas/requests":
 		var input api.CreateQuotaRequestInput
 		if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
@@ -78,6 +80,8 @@ func TestQuotaErrorsSuggestRequestCommand(t *testing.T) {
 			[]string{"server", "resize-disk", "web", "500"}},
 		{"postgres update", "quota_exceeded", "database not updated: quota reached; request more with:\n  sliplane quota request create postgres medium --region fin --quantity 4",
 			[]string{"postgres", "update", "main", "--instance-type", "medium"}},
+		{"postgres restore", "quota_exceeded", "database not restored: quota reached; request more with:\n  sliplane quota request create postgres medium --region fin --quantity 4",
+			[]string{"postgres", "restore", "main"}},
 		{"pending", "quota_request_already_exists", "server not created: a quota increase for this is under review; you'll get an email once it's decided",
 			[]string{"server", "create", "api", "--instance-type", "dedicated-large"}},
 	} {
