@@ -43,7 +43,7 @@ func TestQuotaErrorPrompt(t *testing.T) {
 			if err == nil || err.Error() != tc.wantErr || stdout != "" {
 				t.Fatalf("got %q, %v; want %q", stdout, err, tc.wantErr)
 			}
-			for _, prompt := range []string{"You need a quota increase for dedicated-large servers in ger.", "Request a quota of 1 dedicated-large server? [y/N]"} {
+			for _, prompt := range []string{"You need a quota increase for dedicated-large servers in Germany.", "Request a quota of 1 dedicated-large server? [y/N]"} {
 				if !strings.Contains(stderr, prompt) {
 					t.Errorf("missing %q in %q", prompt, stderr)
 				}

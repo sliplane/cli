@@ -18,6 +18,18 @@ const maxQuotaReasonLength = 1000
 
 var quotaRegions = []string{"ger", "fin", "us-east", "us-west", "sin", "conf"}
 
+var regionNames = map[string]string{
+	"ger": "Germany", "fin": "Finland", "us-east": "US East (Ashburn, USA)", "us-west": "US West (Hillsboro, USA)",
+	"sin": "Singapore", "conf": "Germany (Confidential)",
+}
+
+func regionName(region string) string {
+	if name, ok := regionNames[region]; ok {
+		return name
+	}
+	return region
+}
+
 // legacyLocations maps the deprecated location IDs that servers may still report to their region.
 var legacyLocations = map[string]string{"fsn": "ger", "nbg": "ger", "hel": "fin", "ash": "us-east", "hil": "us-west"}
 
@@ -128,7 +140,7 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 			if err != nil {
 				return quotaRequestError(err)
 			}
-			return o.print(command, request, [][]string{{"Request", request.ID}, {"Quota", quotaDescription(request.Resource, request.InstanceType, request.Quantity) + " in " + request.Region}, {"Status", request.Status}})
+			return o.print(command, request, [][]string{{"Request", request.ID}, {"Quota", quotaDescription(request.Resource, request.InstanceType, request.Quantity) + " in " + regionName(request.Region)}, {"Status", request.Status}})
 		},
 	}
 	command.Flags().StringVar(&input.Region, "region", "ger", "Region: "+strings.Join(quotaRegions, ", "))
@@ -172,9 +184,9 @@ func (o *options) handleQuotaError(command *cobra.Command, client *api.Client, e
 
 	output := command.ErrOrStderr()
 	if quota.Quota == 0 {
-		fmt.Fprintf(output, "You need a quota increase for %s in %s.\n", quotaNoun(target.resource, target.instanceType), target.region)
+		fmt.Fprintf(output, "You need a quota increase for %s in %s.\n", quotaNoun(target.resource, target.instanceType), regionName(target.region))
 	} else {
-		fmt.Fprintf(output, "Your quota is %s in %s.\n", quotaDescription(target.resource, target.instanceType, quota.Quota), target.region)
+		fmt.Fprintf(output, "Your quota is %s in %s.\n", quotaDescription(target.resource, target.instanceType, quota.Quota), regionName(target.region))
 	}
 	reader := bufio.NewReader(command.InOrStdin())
 	approved, err := confirm(ctx, reader, output, "Request a quota of "+quotaDescription(target.resource, target.instanceType, request.Quantity)+"?")
