@@ -34,7 +34,14 @@ func (o *options) serverCreateCommand() *cobra.Command {
 			}
 			server, err := client.CreateServer(command.Context(), input)
 			if err != nil {
-				return err
+				return o.handleQuotaError(command, client, err, "server not created", func() []quotaTarget {
+					region := regionOf(input.Location)
+					targets := []quotaTarget{{"server", input.InstanceType, region, 1}}
+					if size := newServerDiskSize(command.Context(), client, input, region); size > 0 {
+						targets = append(targets, quotaTarget{"disk", "", region, size})
+					}
+					return targets
+				})
 			}
 			return o.printServer(command, server)
 		},
@@ -66,7 +73,9 @@ func (o *options) serverScaleCommand() *cobra.Command {
 				return err
 			}
 			if err := client.ScaleServer(command.Context(), server.ID, args[1], billingCycle); err != nil {
-				return err
+				return o.handleQuotaError(command, client, err, "server not scaled", func() []quotaTarget {
+					return []quotaTarget{{"server", args[1], regionOf(server.Location), 1}}
+				})
 			}
 			return o.print(command, map[string]any{"id": server.ID, "name": server.Name, "instanceType": args[1], "accepted": true}, [][]string{{"Server", server.Name}, {"Type", args[1]}, {"Request", "scale accepted"}})
 		},
@@ -98,11 +107,30 @@ func (o *options) serverDiskCommand() *cobra.Command {
 				return fmt.Errorf("disk size must be larger than the current %d GB", server.DiskSizeGB)
 			}
 			if err := client.ScaleServerDisk(command.Context(), server.ID, size); err != nil {
-				return err
+				return o.handleQuotaError(command, client, err, "disk not resized", func() []quotaTarget {
+					return []quotaTarget{{"disk", "", regionOf(server.Location), size - server.DiskSizeGB}}
+				})
 			}
 			return o.print(command, map[string]any{"id": server.ID, "name": server.Name, "diskSizeGb": size, "accepted": true}, [][]string{{"Server", server.Name}, {"Disk", args[1] + " GB"}, {"Request", "disk resize accepted"}})
 		},
 	}
+}
+
+// newServerDiskSize is the disk a new server allocates: the requested size, or the instance type's bundled disk.
+func newServerDiskSize(ctx context.Context, client *api.Client, input api.CreateServerInput, region string) int {
+	if input.DiskSizeGB > 0 {
+		return input.DiskSizeGB
+	}
+	prices, err := client.ServerPrices(ctx)
+	if err != nil {
+		return 0
+	}
+	for _, price := range prices {
+		if price.InstanceType == input.InstanceType && price.Region == region {
+			return price.IncludedDiskSizeGB
+		}
+	}
+	return 0
 }
 
 func validateBillingCycle(value string) error {
