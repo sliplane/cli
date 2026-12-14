@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -94,8 +95,9 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 		Use: "create <resource> [instance-type]", Short: "Request a quota increase (requires a read-write token)", Args: validateArguments,
 		Long: "Request a higher quota for servers or PostgreSQL databases of one instance type, or for server disk storage, in one region.\n" +
 			"--quantity is the new quota: the total number of servers or databases, or the total disk storage in GB.\n" +
+			"For servers and databases it defaults to one more than the current quota; disk requests need it.\n" +
 			"Sliplane reviews the request and emails you the result. In a terminal, a missing --reason is prompted.",
-		Example: "  sliplane quota request create server dedicated-large --quantity 4 --reason \"Production workers\"\n" +
+		Example: "  sliplane quota request create server dedicated-large --reason \"Production workers\"\n" +
 			"  sliplane quota request create postgres medium --region fin --quantity 3 --reason \"One database per customer\"\n" +
 			"  sliplane quota request create disk --quantity 2000 --reason \"Larger volumes\"",
 		RunE: func(command *cobra.Command, args []string) error {
@@ -116,8 +118,11 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 			if !slices.Contains(quotaRegions, input.Region) {
 				return fmt.Errorf("--region must be one of %s", strings.Join(quotaRegions, ", "))
 			}
-			if input.Quantity < 1 {
+			if command.Flags().Changed("quantity") && input.Quantity < 1 {
 				return errors.New("--quantity must be at least 1")
+			}
+			if input.Resource == "disk" && !command.Flags().Changed("quantity") {
+				return errors.New("disk quota requests need --quantity: the new total disk storage in GB")
 			}
 			if !command.Flags().Changed("reason") {
 				if !o.canPrompt(command) {
@@ -136,6 +141,11 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if !command.Flags().Changed("quantity") {
+				if input.Quantity, err = nextQuota(command.Context(), client, input); err != nil {
+					return err
+				}
+			}
 			request, err := client.CreateQuotaRequest(command.Context(), input)
 			if err != nil {
 				return quotaRequestError(err)
@@ -144,9 +154,22 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 		},
 	}
 	command.Flags().StringVar(&input.Region, "region", "ger", "Region: "+strings.Join(quotaRegions, ", "))
-	command.Flags().IntVar(&input.Quantity, "quantity", 0, "New quota: total servers or databases, or total disk storage in GB")
+	command.Flags().IntVar(&input.Quantity, "quantity", 0, "New quota: total servers or databases, or total disk storage in GB (default: current quota + 1; required for disk)")
 	command.Flags().StringVar(&input.Reason, "reason", "", "Why you need it")
 	return command
+}
+
+func nextQuota(ctx context.Context, client *api.Client, input api.CreateQuotaRequestInput) (int, error) {
+	quotas, err := client.Quotas(ctx)
+	if err != nil {
+		return 0, err
+	}
+	for _, quota := range quotas {
+		if quota.Resource == input.Resource && quota.InstanceType == input.InstanceType && quota.Region == input.Region {
+			return max(quota.Quota, quota.Used) + 1, nil
+		}
+	}
+	return 1, nil
 }
 
 // quotaTarget.additional is what the blocked command would add: instances, or disk storage in GB.

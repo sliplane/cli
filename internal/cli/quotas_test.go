@@ -121,7 +121,8 @@ func TestQuotaRequestCreate(t *testing.T) {
 		{[]string{"disk", "base", "--quantity", "2", "--reason", "x"}, "disk quota requests do not take an instance type"},
 		{[]string{"gpu", "--quantity", "2", "--reason", "x"}, "resource must be server, postgres, or disk"},
 		{[]string{"disk", "--region", "fsn", "--quantity", "2", "--reason", "x"}, "--region must be one of ger, fin, us-east, us-west, sin, conf"},
-		{[]string{"disk", "--reason", "x"}, "--quantity must be at least 1"},
+		{[]string{"disk", "--reason", "x"}, "disk quota requests need --quantity: the new total disk storage in GB"},
+		{[]string{"server", "base", "--quantity", "0", "--reason", "x"}, "--quantity must be at least 1"},
 		{[]string{"disk", "--quantity", "2"}, "--reason is required outside a terminal"},
 		{[]string{"disk", "--quantity", "2", "--reason", " "}, "reason must not be empty"},
 	} {
@@ -132,6 +133,23 @@ func TestQuotaRequestCreate(t *testing.T) {
 	}
 	if len(fake.requests) != 1 {
 		t.Fatalf("invalid input reached the API: %+v", fake.requests)
+	}
+
+	for _, tc := range []struct {
+		args []string
+		want int
+	}{
+		{[]string{"server", "dedicated-large"}, 1},
+		{[]string{"postgres", "medium", "--region", "fin"}, 4},
+		{[]string{"server", "base"}, 11},
+	} {
+		fake.requests = nil
+		if _, _, err := runCommand(t, url, append(append([]string{"quota", "request", "create"}, tc.args...), "--reason", "x")...); err != nil {
+			t.Fatal(err)
+		}
+		if len(fake.requests) != 1 || fake.requests[0].Quantity != tc.want {
+			t.Errorf("%v: requests = %+v, want quantity %d", tc.args, fake.requests, tc.want)
+		}
 	}
 }
 
