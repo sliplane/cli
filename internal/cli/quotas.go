@@ -101,7 +101,7 @@ func (o *options) quotaRequestCreateCommand() *cobra.Command {
 			"It defaults to one more than the current quota, or the next 50 GB step for disk. Disk quotas are multiples of 50 GB.\n" +
 			"Sliplane reviews the request and emails you the result. In a terminal, a missing --reason is prompted.",
 		Example: "  sliplane quota request create server dedicated-large --reason \"Production workers\"\n" +
-			"  sliplane quota request create postgres medium --region fin --quantity 3 --reason \"One database per customer\"\n" +
+			"  sliplane quota request create postgres medium --region fin --quantity 8 --reason \"One database per customer\"\n" +
 			"  sliplane quota request create disk --quantity 2000 --reason \"Larger volumes\"\n" +
 			"  sliplane quota request create disk --region fin --reason \"Larger volumes\"",
 		RunE: func(command *cobra.Command, args []string) error {
