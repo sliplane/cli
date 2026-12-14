@@ -44,7 +44,9 @@ func (o *options) postgresRestoreCommand() *cobra.Command {
 			}
 			restored, err := client.RestorePostgres(command.Context(), database.ID, timestamp)
 			if err != nil {
-				return err
+				return o.handleQuotaError(command, client, err, "database not restored", func() []quotaTarget {
+					return []quotaTarget{{"postgres", database.InstanceType, database.Region, 1}}
+				})
 			}
 			return o.printPostgres(command, restored)
 		},

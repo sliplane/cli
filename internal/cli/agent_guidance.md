@@ -19,6 +19,7 @@ Use the Sliplane CLI to inspect and operate this project's Sliplane resources. R
 - Manage existing services with `service update SERVICE --name NAME|--healthcheck /health|--cmd COMMAND`, `service redeploy SERVICE [--tag TAG]`, and `service pause|unpause SERVICE`. Pass `--project PROJECT` to scope the target. Updates change only supplied fields; `--cmd=''` clears the command override. Redeploy, pause, and unpause report acceptance, not completion. Service restart is not exposed by the public API.
 - `service delete SERVICE --project PROJECT --yes` deletes the resolved service; use it only for an explicitly authorized target. Interactive text mode asks for confirmation when `--yes` is omitted.
 - Read a finite log snapshot with `sliplane logs SERVICE --project PROJECT --since 30m -o json`. Use `--follow` only when a continuous stream is intended, and stop it when done. Log responses are capped at 500 lines; follow polls and may miss lines during high traffic.
+- A create, scale, or restore command that hits a quota fails with the matching `sliplane quota request create ...` command. `sliplane quota list` shows usage and quotas; `sliplane quota request list` shows request status.
 - Build logs are not currently exposed by this CLI. Use the dashboard when a task needs functionality missing from `--help`.
 
 ### Storage and database access

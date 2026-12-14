@@ -42,7 +42,9 @@ func (o *options) postgresCreateCommand() *cobra.Command {
 			}
 			database, err := client.CreatePostgres(command.Context(), input)
 			if err != nil {
-				return err
+				return o.handleQuotaError(command, client, err, "database not created", func() []quotaTarget {
+					return []quotaTarget{{"postgres", input.InstanceType, input.Region, 1}}
+				})
 			}
 			return o.printPostgres(command, database)
 		},
@@ -98,9 +100,15 @@ func (o *options) postgresUpdateCommand() *cobra.Command {
 			if input.DiskSizeGB != nil && diskSize <= database.DiskSizeGB {
 				return fmt.Errorf("--disk-size must be greater than the current %d GB", database.DiskSizeGB)
 			}
+			region := database.Region
 			database, err = client.UpdatePostgres(command.Context(), database.ID, input)
 			if err != nil {
-				return err
+				return o.handleQuotaError(command, client, err, "database not updated", func() []quotaTarget {
+					if input.InstanceType == nil {
+						return nil
+					}
+					return []quotaTarget{{"postgres", *input.InstanceType, region, 1}}
+				})
 			}
 			return o.printPostgres(command, database)
 		},
