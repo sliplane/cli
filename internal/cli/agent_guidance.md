@@ -6,6 +6,7 @@ Use the Sliplane CLI to inspect and operate this project's Sliplane resources. R
 
 - Start with `sliplane auth status` to verify the organization, credential source, and read-only or read-write access. Use `--profile NAME` consistently when working with a specific team.
 - Tokens come from `--token`, `SLIPLANE_TOKEN`, or the selected profile's OS keychain, in that order. Prefer the keychain or a secret environment variable; never put tokens, S3 secrets, or database passwords in source code, guidance files, logs, or commits.
+- When CI or another automation needs an API key, give the user a prefilled link and let them create the key and store it as a secret. Example: `https://sliplane.io/app/team/api?new=1&name=github-actions&scopes=services:write&expires=90`. `scopes` is a comma-separated list; request only what the job needs, and note that `:write` includes `:read`. `expires` is `7`, `30`, `90`, `365`, or `never`. Do not ask the user to paste the key into the chat.
 - Discover resources with `sliplane project list -o json`, `sliplane server list -o json`, and `sliplane service list --project PROJECT -o json`. Use returned IDs or exact, case-sensitive names; never guess IDs. Duplicate service names require an ID or `--project`.
 - A profile can have a default project. Pass `--project PROJECT` explicitly for service operations; `--project=''` searches all projects. S3 buckets, PostgreSQL databases, projects, and servers are organization-wide.
 

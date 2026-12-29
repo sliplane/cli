@@ -40,8 +40,9 @@ domains, volumes, metrics, tunnels, and more.
 ## Authentication
 
 Browser logins are saved in your OS keychain and renew automatically while
-you use the CLI at least once a week. For CI, set `SLIPLANE_TOKEN` to an API
-token from the dashboard. Use `--profile` to work with more than one team.
+you use the CLI at least once a week. For CI, set `SLIPLANE_TOKEN` to an [API
+key](https://sliplane.io/app/team/api); `sliplane auth status` shows its name and
+expiration. Use `--profile` to work with more than one team.
 
 ## Scripting
 

@@ -40,7 +40,16 @@ func (o *options) authCommand() *cobra.Command {
 			if profileName == "" {
 				profileName = "(none)"
 			}
-			return o.print(command, map[string]any{"profile": o.profileName, "source": source, "identity": identity}, [][]string{{"Profile", profileName}, {"Team", o.teamName(*identity, identity.OrganizationID)}, {"Access", identity.TokenType}, {"Auth", identity.AuthType}, {"Token source", source}})
+			rows := [][]string{{"Profile", profileName}, {"Team", o.teamName(*identity, identity.OrganizationID)}, {"Access", identity.TokenType}, {"Auth", identity.AuthType}}
+			if key := identity.APIKey; key != nil {
+				expires := "never"
+				if key.ExpiresAt != nil {
+					expires = formatLocalTime(*key.ExpiresAt)
+				}
+				rows = append(rows, []string{"API key", key.Name}, []string{"Expires", expires})
+			}
+			rows = append(rows, []string{"Token source", source})
+			return o.print(command, map[string]any{"profile": o.profileName, "source": source, "identity": identity}, rows)
 		},
 	}, &cobra.Command{
 		Use: "logout", Short: "Remove the selected profile's saved token", Args: validateArguments,
