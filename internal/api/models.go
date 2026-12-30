@@ -10,7 +10,14 @@ type Identity struct {
 	OrganizationID         string                 `json:"organizationId"`
 	TokenType              string                 `json:"tokenType"`
 	User                   json.RawMessage        `json:"user"`
+	APIKey                 *IdentityAPIKey        `json:"apiKey,omitempty"`
 	AvailableOrganizations []IdentityOrganization `json:"availableOrganizations,omitempty"`
+}
+
+type IdentityAPIKey struct {
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
 }
 
 type IdentityOrganization struct {
