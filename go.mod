@@ -9,7 +9,7 @@ require (
 	github.com/NimbleMarkets/ntcharts/v2 v2.9.0
 	github.com/aws/aws-sdk-go-v2 v1.51.0
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.1
-	github.com/aws/smithy-go v1.31.0
+	github.com/aws/smithy-go v1.32.0
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/creack/pty v1.1.24
