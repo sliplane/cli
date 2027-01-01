@@ -10,6 +10,7 @@ import (
 	"github.com/sliplane/cli/internal/auth"
 	"github.com/sliplane/cli/internal/config"
 	"github.com/sliplane/cli/internal/presets"
+	"github.com/sliplane/cli/internal/status"
 	"github.com/spf13/cobra"
 )
 
@@ -44,7 +45,7 @@ func newCommand(baseURL, catalogURL string) *cobra.Command {
 	root.PersistentFlags().StringVarP(&options.project, "project", "p", "", "Project name or ID (overrides config default)")
 	root.PersistentFlags().StringVar(&options.configPath, "config", "", "Config file (default: OS user config directory/sliplane/config.json)")
 	root.AddCommand(options.versionCommand(), options.agentCommand(), options.authCommand(), options.profileCommand(), options.configCommand(), options.projectCommand(), options.serverCommand(), options.serviceCommand(), options.s3Command(), options.postgresCommand(), options.logsCommand(), options.metricsCommand(""), options.deployCommand(), options.presetCommand(), options.sshCommand(), options.registryCommand(), options.sshKeyCommand(), options.quotaCommand())
-	root.AddCommand(options.tunnelCommand(), options.updateCommand())
+	root.AddCommand(options.tunnelCommand(), options.updateCommand(), options.statusCommand(status.URL))
 	return root
 }
 
