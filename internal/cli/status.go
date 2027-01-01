@@ -9,13 +9,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// staleStatusAge is well above the status page's refresh interval of about 15 minutes.
 const staleStatusAge = time.Hour
 
 func (o *options) statusCommand(endpoint string) *cobra.Command {
 	return &cobra.Command{
 		Use: "status", Short: "Show Sliplane platform status and incidents", Args: validateArguments,
-		Long:              "Show the current status of the Sliplane platform, including active incidents and maintenance, from " + status.PageURL + ".\nWorks without logging in. For your own services, use 'sliplane service list'.",
+		Long:              "Show the current status of the Sliplane platform, including active incidents and maintenance, from " + status.PageURL + ".",
 		PersistentPreRunE: o.checkOutput,
 		RunE: func(command *cobra.Command, _ []string) error {
 			report, err := status.Fetch(command.Context(), endpoint)
@@ -43,7 +42,6 @@ func (o *options) statusCommand(endpoint string) *cobra.Command {
 	}
 }
 
-// statusSummary describes the overall status and everything ongoing or planned, above the component table.
 func statusSummary(report status.Report) string {
 	var summary strings.Builder
 	overall := singleLine(report.Status.Description)

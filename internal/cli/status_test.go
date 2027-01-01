@@ -48,7 +48,7 @@ func runStatus(t *testing.T, output string, code int, body string) (string, stri
 	var stdout, stderr bytes.Buffer
 	command.SetOut(&stdout)
 	command.SetErr(&stderr)
-	command.SetArgs(nil)
+	command.SetArgs([]string{})
 	command.SilenceErrors, command.SilenceUsage = true, true
 	err := command.Execute()
 	return stdout.String(), stderr.String(), err

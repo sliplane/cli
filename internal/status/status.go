@@ -18,7 +18,7 @@ const (
 	URL     = PageURL + "/status.json"
 )
 
-// Report is the current platform status. It omits the page's 90-day history.
+// Report omits the page's 90-day history.
 type Report struct {
 	GeneratedAt           time.Time     `json:"generatedAt"`
 	Status                Overall       `json:"status"`
@@ -90,7 +90,6 @@ func Fetch(ctx context.Context, endpoint string) (Report, error) {
 	if response.StatusCode != http.StatusOK {
 		return Report{}, fmt.Errorf("fetch status: HTTP %d", response.StatusCode)
 	}
-	// Bound a public response before parsing it; the current report is below 100 KiB.
 	const maxReportBytes = 4 * 1024 * 1024
 	data, err := io.ReadAll(io.LimitReader(response.Body, maxReportBytes+1))
 	if err != nil {
