@@ -108,6 +108,8 @@ func TestLogSnapshotAndFollow(t *testing.T) {
 			logRequests++
 			if logRequests == 3 {
 				cancel()
+				// An empty 200 could reach the client before the cancellation does.
+				<-r.Context().Done()
 				return
 			}
 			fmt.Fprint(w, `[{"message":"second","createdAt":"2024-01-01T00:00:02Z"},{"message":"first","createdAt":"2024-01-01T00:00:01Z"}]`)
