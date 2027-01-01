@@ -21,7 +21,7 @@ Use the Sliplane CLI to inspect and operate this project's Sliplane resources. R
 - `service delete SERVICE --project PROJECT --yes` deletes the resolved service; use it only for an explicitly authorized target. Interactive text mode asks for confirmation when `--yes` is omitted.
 - Read a finite log snapshot with `sliplane logs SERVICE --project PROJECT --since 30m -o json`. Use `--follow` only when a continuous stream is intended, and stop it when done. Log responses are capped at 500 lines; follow polls and may miss lines during high traffic.
 - A create, scale, or restore command that hits a quota fails with the matching `sliplane quota request create ...` command. `sliplane quota list` shows usage and quotas; `sliplane quota request list` shows request status.
-- When a deployment or the API fails unexpectedly, run `sliplane status` to check for a platform incident before debugging the application. It needs no login.
+- When a deployment or the API fails unexpectedly, run `sliplane status` to check for a platform incident before debugging the application.
 - Build logs are not currently exposed by this CLI. Use the dashboard when a task needs functionality missing from `--help`.
 
 ### Storage and database access
